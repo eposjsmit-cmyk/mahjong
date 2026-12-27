@@ -35,7 +35,7 @@
   // ---------- saving
   const fresh = () => ({
     v: 1, level: 1, stars: {}, best: {}, coins: 200, hints: 5, shuffles: 3, skin: 0, owned: [0],
-    gift: { day: 0, last: '' }, seen: {}, chest: 0, game: null,
+    gift: { day: 0, last: '' }, seen: {}, chest: 0, quotes: 0, game: null,
     prefs: { lang: 'en', sound: true, buzz: true, dim: true, nudge: true, name: '' },
   });
   let save = fresh();
@@ -78,6 +78,8 @@
   function showMap() {
     view = 'map';
     stopTimers();
+    closeSheet();
+    if (switchVersion()) return;
     $('#play').hidden = true;
     $('#map').hidden = false;
     const cur = save.level;
@@ -116,6 +118,7 @@
     g = saved || { level, tiles: Levels.build(level), score: 0, combo: 0, best: 0, coins: 0, history: [], wrong: 0 };
     save.game = g;
     store();
+    if (switchVersion()) return; // comes straight back to this level
     over = false;
     sel = null;
     $('#map').hidden = true;
@@ -404,13 +407,14 @@
       if (Levels.isBonus(level)) save.chest = level;
     }
     save.game = null;
+    const quote = save.quotes++;
     // Bank the coins now, so closing the game early never loses them.
     save.coins += pay;
     store();
-    setTimeout(() => showWin({ level, score, best, got, first, record, earned: pay + coins, pay }), 1500);
+    setTimeout(() => showWin({ level, score, best, got, first, record, earned: pay + coins, pay, quote }), 1500);
   }
 
-  async function showWin({ level, score, best, got, first, record, earned, pay }) {
+  async function showWin({ level, score, best, got, first, record, earned, pay, quote }) {
     if (view !== 'play' || g.level !== level) return;
     const inSet = ((level - 1) % 5) + 1, away = 5 - inSet;
     const place = first && level % 10 === 0 ? words().places[Scenes.place(level + 1)] : '';
@@ -424,8 +428,10 @@
       ${record ? `<span class="record">${t('record')}</span>` : ''}
       <div class="facts"><div>${t('bestCombo')}<b>x${best}</b></div><div>${t('coins')}<b><i class="coin"></i><span id="won" data-n="0">0</span></b></div></div>
       ${first ? `<div class="pips">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= inSet ? 'on' : ''} ${i === inSet ? 'fresh' : ''}"></i>`).join('')}${chestSvg(false)}</div><p>${place ? t('newPlace', { place }) : fill(chestText, { n: away })}</p>` : ''}
-      <button class="main" id="btn-next">${t('next')}</button>
-      <div class="row"><button class="plain" id="btn-again">${t('again')}</button><button class="plain" id="btn-tomap">${t('map')}</button></div>`);
+      <blockquote>${words().quotes[quote % words().quotes.length]}</blockquote>
+      <div class="acts"><button class="main" id="btn-next">${t('next')}</button>
+      <div class="row"><button class="plain" id="btn-again">${t('again')}</button><button class="plain" id="btn-tomap">${t('map')}</button></div></div>`);
+    card.classList.add('won');
     // The wallet waits for the coins to fly in.
     Fx.countTo($('#coins'), save.coins - pay, { ms: 0 });
     $('#btn-next').onclick = () => { if (save.chest) showChest(true); else openLevel(first ? save.level : Math.min(level + 1, save.level)); };
@@ -565,9 +571,10 @@
       <div class="set"><span>${t('language')}</span>${seg('lang', [['en', 'English'], ['af', 'Afrikaans']])}</div>
       <div class="set"><label for="name">${t('name')}</label><input id="name" maxlength="20" autocomplete="off"></div>
       ${flip('sound')}${navigator.vibrate ? flip('buzz') : ''}${flip('dim')}${flip('nudge')}
-      ${framed ? '' : `<div class="set"><span id="offline">${offline ? t('offlineYes') : t('offlineNo')}</span></div>`}
+      ${framed ? '' : `<div class="set"><span id="offline">${t('offlineNo')}</span></div>`}
       ${framed || installed() ? '' : installer ? `<button class="main" id="btn-install">${t('install')}</button>` : `<p class="note"><b>${t('install')}</b><br>${/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? t('installApple') : t('installOther')}</p>`}`, true);
     $('#name').value = p.name;
+    showOffline();
     $('#name').oninput = e => { p.name = e.target.value; store(); };
     document.querySelectorAll('[data-set]').forEach(b => {
       b.onclick = () => {
@@ -608,6 +615,25 @@
     $('#map').inert = $('#play').inert = false;
     if (back?.isConnected) back.focus({ preventScroll: true });
     if (view === 'play' && !over) { setCombo(); armNudge(); }
+    if (view === 'map') switchVersion();
+  }
+
+  // ---------- moving to a new version
+  let updated = false;
+  function switchVersion() {
+    if (!updated || (!document.hidden && !$('#sheet').hidden)) return false;
+    updated = false;
+    store();
+    try { sessionStorage.setItem('mahjong-resume', view); } catch { /* opens on the map instead */ }
+    location.reload();
+    return true;
+  }
+  async function showOffline() {
+    const line = $('#offline');
+    if (!line || !offline) return;
+    line.textContent = t('offlineYes');
+    const name = (await caches.keys()).filter(k => k.startsWith('mahjong-')).at(-1) || '';
+    if (line.isConnected) line.insertAdjacentHTML('beforeend', `<small>${t('version', { n: esc(name.slice(8)) })}</small>`);
   }
 
   // ---------- wiring
@@ -655,9 +681,11 @@
     applyPrefs();
     setCoins(save.coins, false);
     const g0 = save.game;
+    let resume = '';
+    try { resume = sessionStorage.getItem('mahjong-resume'); sessionStorage.removeItem('mahjong-resume'); } catch { /* start on the map */ }
     if (g0 && !g0.tiles.some(x => !x.gone)) save.game = null;
     if (save.level === 1) openLevel(1, save.game); // a first visit goes straight into play
-    else if (data.view === 'play' && save.game) openLevel(save.game.level, save.game);
+    else if ((data.view || resume) === 'play' && save.game) openLevel(save.game.level, save.game);
     else showMap();
   }
   const hot = window.claude?.hot;
@@ -665,11 +693,12 @@
   if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
 
   if ('serviceWorker' in navigator && self === top && /^https?:$/.test(location.protocol)) {
+    const sw = navigator.serviceWorker;
     // Save the game for offline play. On a weak connection this can fail part
     // way, so keep trying until the whole game is on the phone.
     const keepOffline = async (tries = 0) => {
       try {
-        const r = await navigator.serviceWorker.register('sw.js');
+        const r = await sw.register('sw.js', { updateViaCache: 'none' });
         const w = r.active || r.waiting || r.installing;
         await new Promise((ok, no) => {
           const look = () => { if (r.active) ok(); else if (w.state === 'redundant') no(new Error('not saved')); };
@@ -677,11 +706,32 @@
           look();
         });
         offline = true;
-        const line = $('#offline');
-        if (line) line.textContent = t('offlineYes');
+        showOffline();
+        checkForUpdate();
       } catch { setTimeout(() => keepOffline(tries + 1), Math.min(60000, 3000 * 2 ** tries)); }
     };
     keepOffline();
+
+    // Look for a new version on opening, on coming back to the game, when the
+    // internet returns, and now and then while it stays open.
+    let checked = 0;
+    const checkForUpdate = async () => {
+      if (Date.now() - checked < 60000) return;
+      checked = Date.now();
+      try { await (await sw.getRegistration())?.update(); } catch { checked = 0; }
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
+    addEventListener('online', () => { checked = 0; checkForUpdate(); });
+    setInterval(checkForUpdate, 30 * 60000);
+
+    // A new version has taken over: switch to it as soon as she is not mid-level.
+    let first = !sw.controller;
+    sw.addEventListener('controllerchange', () => {
+      if (first) { first = false; return; }
+      updated = true;
+      if (document.hidden || view === 'map') switchVersion();
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) switchVersion(); });
     navigator.storage?.persist?.().catch(() => {});
   }
 }

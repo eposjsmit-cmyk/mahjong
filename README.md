@@ -5,6 +5,7 @@ same to clear the pile. It works without internet once it has been opened once.
 
 - Endless levels on a map with six places, bigger piles as you go.
 - Quick pairs build a combo; levels pay stars, coins, chests and a daily gift.
+- A short life quote after every level: 60 of them, then they start again.
 - Hints, undo, and a free shuffle whenever there are no pairs left, so nobody
   gets stuck. No adverts, no purchases, no lives.
 - English and Afrikaans, in Settings. Progress is kept on the phone only.
@@ -20,7 +21,12 @@ The files need to be on an https address (for example GitHub Pages). Open the
 address on the phone, then add it to the home screen: on Android from the
 Chrome menu, on an iPhone from Share in Safari.
 
-After changing any file, raise `VERSION` in `sw.js`, or phones keep the old copy.
+## Changing the game
+
+After changing any file, run `node dev/stamp.mjs` and then `node dev/test.js`,
+commit and push. Phones look for a new version when the game is opened or
+returned to, download it quietly, and switch between levels. Progress is kept.
+Settings shows which version a phone has.
 
 ## Files
 

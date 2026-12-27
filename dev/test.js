@@ -104,10 +104,11 @@ for (const n of [1, 2, 3, 5, 8, 10, 15, 20, 30, 48, 60, 100]) {
 // The offline list must name files that exist, and every file the page uses.
 const root = path.join(__dirname, '..');
 if (fs.existsSync(path.join(root, 'sw.js'))) {
-  const listed = [...fs.readFileSync(path.join(root, 'sw.js'), 'utf8').matchAll(/'\.\/([^']*)'/g)].map(m => m[1]).filter(Boolean);
+  const listed = [...fs.readFileSync(path.join(root, 'sw.js'), 'utf8').matchAll(/^  '\.\/([^']*)':/gm)].map(m => m[1]).filter(Boolean);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const used = [...html.matchAll(/(?:src|href)="([^":#]+)"/g)].map(m => m[1]);
   check('offline files all exist', listed.every(f => fs.existsSync(path.join(root, f))));
+  check('the version stamp matches the files', require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'stamp.mjs'), '--check']).status === 0);
   check('everything the page loads is kept offline', used.every(f => listed.includes(f)), used.filter(f => !listed.includes(f)).join());
 }
 if (fs.existsSync(path.join(root, 'text.js'))) {
