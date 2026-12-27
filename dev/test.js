@@ -137,6 +137,7 @@ if (fs.existsSync(path.join(root, 'sw.js'))) {
   const used = [...html.matchAll(/(?:src|href)="([^":#]+)"/g)].map(m => m[1]);
   check('offline files all exist', listed.every(f => fs.existsSync(path.join(root, f))));
   check('the version stamp matches the files', require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'stamp.mjs'), '--check']).status === 0);
+  check('browsers are told not to recolour the game in dark mode', /<meta name="color-scheme" content="light dark">/.test(html) && /color-scheme: light dark;/.test(fs.readFileSync(path.join(root, 'style.css'), 'utf8')));
   check('everything the page loads is kept offline', used.every(f => listed.includes(f)), used.filter(f => !listed.includes(f)).join());
 }
 if (fs.existsSync(path.join(root, 'text.js'))) {

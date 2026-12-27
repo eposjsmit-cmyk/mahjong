@@ -1,10 +1,15 @@
+/* Browsers in dark mode recolour pages that do not say they handle it, which
+   turns the tiles and coins nearly black. The game says it does, and looks the
+   same bright way in both. So give every colour here: nothing may be left to
+   the browser's own dark defaults. */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --ink: #33204f; --soft: #6d5a86; --paper: #fffaf0; --line: #eadfce;
   --go: #ff5b3a; --go-edge: #c4371b; --gold: #ffc62e; --gold-edge: #d9940a;
   --side: #1fa672; --side2: #127a51;
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
 }
+@media (prefers-color-scheme: dark) { body { background: #2c6f86; color: var(--ink); } }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }

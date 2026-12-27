@@ -2,11 +2,11 @@
    The next lines are written by dev/stamp.mjs. Run it after changing any file:
    phones only fetch a new version once these lines change. Every file must match
    its fingerprint, so a phone never ends up with half an old version. */
-const VERSION = 'mahjong-2026-12-27-f709583d';
+const VERSION = 'mahjong-2026-12-27-90abbb19';
 const FILES = {
-  './': 'sha256-bb8JZmhBfL3dT856EHBo2312/50CxkZDOX0B99DyLg8=',
-  './index.html': 'sha256-bb8JZmhBfL3dT856EHBo2312/50CxkZDOX0B99DyLg8=',
-  './style.css': 'sha256-KxaBqy9VLg69dCn3aFN6cclwyB3ST8yAMUDT2zjO04A=',
+  './': 'sha256-77K6Mi53eQVAgGYCp0ZSDbrmYyL95FWxU7jZEgZVPI0=',
+  './index.html': 'sha256-77K6Mi53eQVAgGYCp0ZSDbrmYyL95FWxU7jZEgZVPI0=',
+  './style.css': 'sha256-MmkCyVBpvqEQWHvIpuMNBlc+HJ3/c8dbccnP6sUmWhM=',
   './text.js': 'sha256-ydZ/4Eupf1+vrG3N7EJ66YM9Dx8bkt86uFqAH8C4LQc=',
   './levels.js': 'sha256-QnVMTNGyqakavSXD/Z1+sU2AqHf43KB8DPl70fZt/wA=',
   './tiles.js': 'sha256-iE1R/Y2bfxT77rARitZ5NrwySOISv+tR79ypvm5u7co=',
