@@ -1,7 +1,8 @@
 /* Levels: shapes, dealing and the matching rules. No screen code in here.
 
-   A tile is { x, y, z, f, g, gone }. x and y are in half tiles, z is the layer,
-   f is the face and g marks a golden tile. Faces:
+   A tile is { x, y, z, f, g, s, gone }. x and y are in half tiles, z is the layer,
+   f is the face, g marks a golden tile and s a special one: 1 is a firework,
+   2 hides a gift. Faces:
      0-8 characters, 9-17 bamboo, 18-26 dots, 27-30 winds, 31-33 dragons,
      34-37 flowers (any flower matches any flower), 38-41 seasons (same).
    Every level is worked out from its number, so level 12 is always the same. */
@@ -68,7 +69,10 @@ const Levels = (() => {
     pairs = Math.max(6, Math.min(48, pairs));
     const kinds = Math.min(36, pairs, Math.round(4 + level * 0.9));
     const gold = level < 3 ? 0 : isBonus(level) ? Math.round(pairs * 0.3) : 1 + (level % 3 === 0 ? 1 : 0);
-    return { pairs, kinds, gold };
+    const extra = isBonus(level) ? 1 : 0;
+    const boom = level < 4 ? 0 : (level < 20 ? 1 : 2) + extra;
+    const gift = level < 7 ? 0 : 1 + extra;
+    return { pairs, kinds, gold, boom, gift };
   }
 
   // ---------- stacking a shape
@@ -190,29 +194,41 @@ const Levels = (() => {
     return mix(r, out);
   }
 
-  function build(level) {
-    const want = plan(level);
+  function build(level, want = plan(level), seed = level) {
     for (let attempt = 0; ; attempt++) {
-      const r = rng(level * 1000 + attempt);
+      const r = rng(seed * 1000 + attempt);
       const target = want.pairs * 2;
       const fits = SHAPES.filter(s => size(s) <= target * 0.92 && capacity(s) >= target);
       const wide = fits.sort((a, b) => size(b) - size(a)).slice(0, 9);
-      const rows = level === 1 ? SHAPES[0] : wide[(level * 4 + attempt) % wide.length];
+      const rows = level === 1 ? SHAPES[0] : wide[(seed * 4 + attempt) % wide.length];
       const spots = stack(rows, target, r);
       const order = clearingOrder(spots, r);
       if (!order) continue;
       const faces = facePairs({ ...want, pairs: order.length }, level, r);
-      const tiles = spots.map(p => ({ ...p, f: 0, g: 0, gone: false }));
+      const tiles = spots.map(p => ({ ...p, f: 0, g: 0, s: 0, gone: false }));
       order.forEach(([a, b], i) => {
         tiles[a].f = faces[i][0];
         tiles[b].f = faces[i][1];
         if (i < want.gold) tiles[a].g = tiles[b].g = 1;
+      });
+      // Spread the special pairs through the level.
+      const specials = [...Array(want.boom).fill(1), ...Array(want.gift).fill(2)];
+      specials.forEach((s, k) => {
+        const i = want.gold + Math.floor(((order.length - want.gold) * 0.8 * (k + 0.5)) / specials.length);
+        for (const t of order[i]) tiles[t].s = s;
       });
       // Prefer a deal with a few pairs open at the start.
       const open = level === 1 ? 1 : level < 40 ? 4 : 3;
       if (attempt < 40 && pairsNow(tiles).length < open) continue;
       return tiles;
     }
+  }
+
+  // The daily challenge: the same board for everyone, a little bigger towards Sunday.
+  function daily(day) {
+    const [y, m, d] = day.split('-').map(Number);
+    const weekday = (new Date(y, m - 1, d).getDay() + 6) % 7;
+    return build(20, { pairs: 18 + weekday * 2, kinds: 16 + weekday, gold: 2, boom: 1, gift: 2 }, y * 372 + m * 31 + d);
   }
 
   /* Rearrange what is left so that it can be cleared. Keeps the places if it
@@ -222,7 +238,7 @@ const Levels = (() => {
     const byKey = new Map();
     for (const t of left) {
       const k = matchKey(t.f);
-      byKey.set(k, [...(byKey.get(k) || []), { f: t.f, g: t.g }]);
+      byKey.set(k, [...(byKey.get(k) || []), { f: t.f, g: t.g, s: t.s || 0 }]);
     }
     const faces = [];
     for (const list of byKey.values()) for (let i = 0; i < list.length; i += 2) faces.push([list[i], list[i + 1]]);
@@ -265,18 +281,33 @@ const Levels = (() => {
     return options[0] || null;
   }
 
+  // Any two matching tiles, blocked or not: what a firework falls back on.
+  function anyPair(tiles) {
+    const by = new Map();
+    for (const [i, t] of tiles.entries()) {
+      if (t.gone) continue;
+      const k = matchKey(t.f);
+      if (by.has(k)) return [by.get(k), i];
+      by.set(k, i);
+    }
+    return null;
+  }
+
   // ---------- scoring
-  const points = combo => 100 + 20 * Math.min(combo - 1, 10);
+  const HOT = 8; // from this combo on, points count double
+  const base = combo => 100 + 20 * Math.min(combo - 1, 10);
+  const points = combo => base(combo) * (combo >= HOT ? 2 : 1);
   function starMarks(pairs) {
     let top = 0;
-    for (let i = 1; i <= pairs; i++) top += points(i);
+    for (let i = 1; i <= pairs; i++) top += base(i); // double points are a bonus on top
     const low = pairs * 100;
     return [low + (top - low) * 0.15, low + (top - low) * 0.4].map(n => Math.round(n / 10) * 10);
   }
+  const spinAfter = level => level % 3 === 0 && !isBonus(level); // a lucky wheel, on levels without a chest
   const stars = (score, pairs) => 1 + starMarks(pairs).filter(m => score >= m).length;
 
   return {
-    SHAPES, WINDOW, plan, isBonus, isBig, build, shuffle, hint, neighbours, freeTiles, pairsNow,
+    SHAPES, WINDOW, HOT, plan, spinAfter, anyPair, daily, isBonus, isBig, build, shuffle, hint, neighbours, freeTiles, pairsNow,
     matchKey, points, starMarks, stars, rng, capacity, size,
   };
 })();

@@ -79,6 +79,34 @@ const tower = [0, 1, 2, 3].map(z => ({ x: 4 + (z % 2), y: 4 + (z % 2), z, f: z <
 L.shuffle(tower, r);
 check('a leftover tower can be shuffled free', L.pairsNow(tower).length > 0);
 
+// Fireworks and gifts, and the daily challenge.
+const count = (tiles, s) => tiles.filter(t => t.s === s).length / 2;
+check('fireworks and gifts come in matching pairs, as many as planned', levels.every(({ n, tiles }) => {
+  const p = L.plan(n), of = s => tiles.filter(t => t.s === s).map(t => L.matchKey(t.f)).sort();
+  return count(tiles, 1) === p.boom && count(tiles, 2) === p.gift && [1, 2].every(s => of(s).every((k, i, a) => a.filter(x => x === k).length % 2 === 0));
+}));
+const days = Array.from({ length: 366 }, (_, i) => { const d = new Date(2027, 0, 1 + i); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; });
+const dailies = days.map(d => L.daily(d));
+check('a year of daily puzzles can be finished', dailies.every(t => play(copy(t), x => L.hint(x, r))));
+check('every daily puzzle is different', new Set(dailies.map(t => JSON.stringify(t))).size === days.length);
+check('a day always has the same puzzle', JSON.stringify(L.daily('2027-3-14')) === JSON.stringify(dailies[days.indexOf('2027-3-14')]));
+
+// A firework may clear blocked tiles; the rest must still be finishable.
+const blasted = levels.slice(3, 203).map(({ tiles }) => {
+  const t = copy(tiles);
+  let shuffles = 0;
+  while (t.some(x => !x.gone)) {
+    const pair = L.hint(t, r);
+    if (!pair) { if (++shuffles > 20) return null; L.shuffle(t, r); continue; }
+    const boom = pair.some(i => t[i].s === 1);
+    for (const i of pair) { t[i].gone = true; t[i].s = 0; }
+    const extra = boom && (r() < 0.5 ? L.hint(t, r) || L.anyPair(t) : L.anyPair(t));
+    if (extra) { if (L.matchKey(t[extra[0]].f) !== L.matchKey(t[extra[1]].f)) return null; for (const i of extra) t[i].gone = true; }
+  }
+  return { shuffles };
+});
+check('levels can be finished with fireworks going off', blasted.every(Boolean));
+
 // Stars for players of different speeds; a missed window halves the combo.
 function starsAt(seconds) {
   const got = [0, 0, 0];

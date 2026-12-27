@@ -1,10 +1,13 @@
 # Mahjong
 
 A mahjong matching game for phones, with levels. Tap two tiles that are the
-same to clear the pile. It works without internet once it has been opened once.
+same, or slide one onto the other, to clear the pile. It works without internet once it has been opened once.
 
 - Endless levels on a map with six places, bigger piles as you go.
-- Quick pairs build a combo; levels pay stars, coins, chests and a daily gift.
+- Quick pairs build a combo, and from 8 on points count double. Levels pay
+  stars, coins, chests, spins of a lucky wheel and a daily gift.
+- Firework tiles clear an extra pair; gift tiles hide coins, hints or shuffles.
+- A daily challenge with a trophy for every day of the month.
 - A short life quote after every level: 60 of them, then they start again.
 - Hints, undo, and a free shuffle whenever there are no pairs left, so nobody
   gets stuck. No adverts, no purchases, no lives.

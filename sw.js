@@ -2,17 +2,17 @@
    The next lines are written by dev/stamp.mjs. Run it after changing any file:
    phones only fetch a new version once these lines change. Every file must match
    its fingerprint, so a phone never ends up with half an old version. */
-const VERSION = 'mahjong-2026-12-27-de7b931b';
+const VERSION = 'mahjong-2026-12-27-f709583d';
 const FILES = {
-  './': 'sha256-jj2zKDNVbAGYdFU+vZP8k1OvkZUmZxW4Yi4xHf6ZGbM=',
-  './index.html': 'sha256-jj2zKDNVbAGYdFU+vZP8k1OvkZUmZxW4Yi4xHf6ZGbM=',
-  './style.css': 'sha256-BbpE0XVG6CkrYFyuLaAB0pIOnyXkG1uNQjn+qY3bjW0=',
-  './text.js': 'sha256-AgP2FOxC+XAozzdh45TBdw/s+eQILxU+eF91rlsOso0=',
-  './levels.js': 'sha256-UqJR3n8k1pZ2XfqdAXPB3VAp67wZYNdm1MtXNyjhd9c=',
+  './': 'sha256-bb8JZmhBfL3dT856EHBo2312/50CxkZDOX0B99DyLg8=',
+  './index.html': 'sha256-bb8JZmhBfL3dT856EHBo2312/50CxkZDOX0B99DyLg8=',
+  './style.css': 'sha256-KxaBqy9VLg69dCn3aFN6cclwyB3ST8yAMUDT2zjO04A=',
+  './text.js': 'sha256-ydZ/4Eupf1+vrG3N7EJ66YM9Dx8bkt86uFqAH8C4LQc=',
+  './levels.js': 'sha256-QnVMTNGyqakavSXD/Z1+sU2AqHf43KB8DPl70fZt/wA=',
   './tiles.js': 'sha256-iE1R/Y2bfxT77rARitZ5NrwySOISv+tR79ypvm5u7co=',
-  './scenes.js': 'sha256-C1aDGs3FY5D+toDOi7eivEYk6lakw9tOVndmOKJmSB0=',
-  './effects.js': 'sha256-jk+88udU+xjD0RazCSfLuvUky2Eq7+sv95+3FT1XNq4=',
-  './game.js': 'sha256-xIIkobV/bFx/crGg76oi41XTaf6XvH2HFccuXANLoTk=',
+  './scenes.js': 'sha256-bz7xtMUfJbNxaBFYwP9P0W+YIRBZniUNjAL21h7wAew=',
+  './effects.js': 'sha256-0FPw2KaKdy4IwwBICu3wrhfWVhrmLBHr9fZ2y09I/ok=',
+  './game.js': 'sha256-/OKzi1Xue6CTE1Zpq8xCGp4+21ZnA+DrG6uX8+I5soU=',
   './manifest.webmanifest': 'sha256-YnTfbC3SR4PDccRM3FO1ZBPsjIajrOMy5SRVuRzflZI=',
   './icons/icon-180.png': 'sha256-uWkmXPyZmvW6v+4YNYE0lpGzpIMIycmsks3OVYkeF9w=',
   './icons/icon-192.png': 'sha256-dmzY4M/0CYTdhFj/9YKPknu5Q6FqjdkOmqBZK3lYz5o=',

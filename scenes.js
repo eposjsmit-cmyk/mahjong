@@ -57,10 +57,25 @@ const Scenes = (() => {
         ${hill(740, 50, 40, '#7f4fb0', '#693d99')}${each([0, 1, 2, 3, 4, 5, 6], i => `<path d="M${-60 + i * 80} 1000Q${100 + i * 34} 860 ${140 + i * 22} 752" stroke="${i % 2 ? '#b98be0' : '#5b318a'}" stroke-width="18" fill="none" opacity=".55"/>`)}${dots(34, 2, 830, 990, (x, y) => `<path d="M${x} ${y}v-18" stroke="#3f8a55" stroke-width="2.6"/><ellipse cx="${x}" cy="${y - 24}" rx="4.6" ry="11" fill="#d7b0f5"/>`)}`,
     },
   ];
+  // Small things that drift past: [picture, how it moves, how many, size, seconds].
+  const petal = '<path d="M12 2c7 4 9 12 0 20C3 14 5 6 12 2z" fill="#ff9dbd"/><path d="M12 5c1 5 1 10 0 15" stroke="#fff" stroke-width="1.2" opacity=".7"/>';
+  const gull = '<path d="M1 9q6-8 11 1 5-9 11-1-6-3-11 5-5-8-11-5z" fill="#fff" stroke="#8fb4c4" stroke-width=".8"/>';
+  const balloon = '<path d="M12 1c7 0 10 5 10 9 0 5-6 8-8 11h-4C8 18 2 15 2 10c0-4 3-9 10-9z" fill="#ff5b3a"/><path d="M12 1c3 3 4 6 4 9 0 5-2 8-3 11h-2c-1-3-3-6-3-11 0-3 1-6 4-9z" fill="#ffc62e"/><path d="M9.500 21.500h5V24h-5z" fill="#8a5a34"/>';
+  const lantern = '<path d="M5 4h14l2 14H3z" fill="#ffb52e"/><path d="M8 4h8l1 14H7z" fill="#ffe58a"/><path d="M4 18h16v2H4z" fill="#b8351a"/>';
+  const flake = '<g stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/></g>';
+  const butterfly = '<g class="flap"><path d="M12 12C7 2 1 3 2 9c0 4 5 5 10 3zM12 12c-6 1-8 5-6 8 2 2 6-1 6-8z" fill="#ff8a2b"/><path d="M12 12c5-10 11-9 10-3 0 4-5 5-10 3zM12 12c6 1 8 5 6 8-2 2-6-1-6-8z" fill="#ffc62e"/></g><path d="M12 8v9" stroke="#4a2368" stroke-width="1.800" stroke-linecap="round"/>';
+  const DRIFT = [[petal, 'fall', 8, 20, 11], [gull, 'fly', 3, 46, 19], [balloon, 'fly', 2, 62, 34], [lantern, 'rise', 6, 30, 17], [flake, 'fall', 12, 18, 13], [butterfly, 'fly', 4, 34, 21]];
+  const drift = i => {
+    const [art, how, n, size, time] = DRIFT[i];
+    return `<div class="drifts" aria-hidden="true">${Array.from({ length: n }, (_, k) => {
+      const a = (k * 0.618 + 0.13) % 1, b = (k * 0.37 + 0.2) % 1;
+      return `<svg class="drift ${how}" viewBox="0 0 24 24" style="${how === 'fly' ? `top:${8 + a * 55}%` : `left:${a * 96}%`};width:${size * (0.75 + b * 0.5)}px;animation-duration:${time * (0.8 + b * 0.5)}s;animation-delay:${-time * a * 1.3}s">${art}</svg>`;
+    }).join('')}</div>`;
+  };
   const place = level => Math.floor((level - 1) / 10) % PLACES.length;
   const svg = (i, cls = '') => {
     const p = PLACES[i];
     return `<svg class="scene ${cls}" viewBox="0 0 400 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky${i}${cls}" x2="0" y2="1"><stop stop-color="${p.sky[0]}"/><stop offset=".6" stop-color="${p.sky[1]}"/></linearGradient></defs><rect width="400" height="1000" fill="url(#sky${i}${cls})"/>${p.art()}</svg>`;
   };
-  return { PLACES, place, svg };
+  return { PLACES, place, svg, drift };
 })();
