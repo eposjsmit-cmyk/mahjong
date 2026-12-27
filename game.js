@@ -565,7 +565,7 @@
       <div class="set"><span>${t('language')}</span>${seg('lang', [['en', 'English'], ['af', 'Afrikaans']])}</div>
       <div class="set"><label for="name">${t('name')}</label><input id="name" maxlength="20" autocomplete="off"></div>
       ${flip('sound')}${navigator.vibrate ? flip('buzz') : ''}${flip('dim')}${flip('nudge')}
-      ${framed ? '' : `<div class="set"><span>${offline ? t('offlineYes') : t('offlineNo')}</span></div>`}
+      ${framed ? '' : `<div class="set"><span id="offline">${offline ? t('offlineYes') : t('offlineNo')}</span></div>`}
       ${framed || installed() ? '' : installer ? `<button class="main" id="btn-install">${t('install')}</button>` : `<p class="note"><b>${t('install')}</b><br>${/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? t('installApple') : t('installOther')}</p>`}`, true);
     $('#name').value = p.name;
     $('#name').oninput = e => { p.name = e.target.value; store(); };
@@ -665,7 +665,23 @@
   if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
 
   if ('serviceWorker' in navigator && self === top && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { offline = true; }).catch(() => {});
+    // Save the game for offline play. On a weak connection this can fail part
+    // way, so keep trying until the whole game is on the phone.
+    const keepOffline = async (tries = 0) => {
+      try {
+        const r = await navigator.serviceWorker.register('sw.js');
+        const w = r.active || r.waiting || r.installing;
+        await new Promise((ok, no) => {
+          const look = () => { if (r.active) ok(); else if (w.state === 'redundant') no(new Error('not saved')); };
+          w.addEventListener('statechange', look);
+          look();
+        });
+        offline = true;
+        const line = $('#offline');
+        if (line) line.textContent = t('offlineYes');
+      } catch { setTimeout(() => keepOffline(tries + 1), Math.min(60000, 3000 * 2 ** tries)); }
+    };
+    keepOffline();
     navigator.storage?.persist?.().catch(() => {});
   }
 }

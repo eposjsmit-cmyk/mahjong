@@ -1,6 +1,6 @@
 /* Keeps the whole game on the phone so it opens without internet.
    Change VERSION whenever any file changes, or phones keep the old one. */
-const VERSION = 'mahjong-1';
+const VERSION = 'mahjong-2';
 const FILES = [
   './', './index.html', './style.css', './text.js', './levels.js', './tiles.js', './scenes.js',
   './effects.js', './game.js', './manifest.webmanifest',
